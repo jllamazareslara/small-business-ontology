@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>An operational ontology</title>
+<style>
+:root{--bg:#0c1117;--card:#141b24;--line:#2c3847;--ink:#eef2f6;--mut:#9aa8b8;--acc:#8ab8ff;--learn:#f0cf72;--bad:#ff7d6e;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,-apple-system,Helvetica,Arial,sans-serif;min-height:100vh;display:flex;flex-direction:column}
+button,input{font:inherit;color:inherit}:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+header,main,footer{width:100%;max-width:1280px;margin:0 auto;padding:0 32px}
+header{display:flex;justify-content:space-between;align-items:center;height:52px;font-size:14px}header span{color:var(--mut)}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:28px;align-items:center}
+.map{min-width:0}.map svg{display:block;width:100%;height:auto}
+.side{height:560px;display:flex;flex-direction:column;justify-content:center}
+h1{font-size:28px;line-height:1.18;letter-spacing:-.015em;font-weight:600;margin:0 0 10px;text-wrap:balance}
+.side p{margin:0 0 12px;color:var(--mut)}.side p b{color:var(--ink);font-weight:600}
+dl{margin:8px 0 0}dl div{padding:9px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:96px 1fr;gap:12px}dt{font-weight:600}dd{margin:0;color:var(--mut)}
+.learn{color:var(--learn)}
+footer{display:flex;gap:10px;align-items:center;height:66px}
+.steps{display:flex;gap:6px;flex:1}.steps button{flex:1;min-width:0;background:none;border:0;border-top:2px solid var(--line);padding:7px 0;text-align:left;font-size:14px;color:var(--mut);cursor:pointer}.steps button[aria-current]{border-color:var(--acc);color:var(--ink)}
+.btn{background:none;border:1px solid var(--line);border-radius:6px;padding:7px 16px;cursor:pointer}.btn.go{background:var(--acc);border-color:var(--acc);color:#0c1117;font-weight:600}
+.sl{display:grid;grid-template-columns:1fr auto;font-size:14px;margin:2px 0 8px}.sl input{grid-column:1/-1;width:100%;accent-color:var(--acc);margin:4px 0}.sl output{font-weight:600}
+.chart{position:relative;margin-bottom:8px}.chart svg{display:block;width:100%;height:auto}.key{display:flex;gap:16px;font-size:13px;color:var(--mut)}.key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+.tip{position:absolute;background:var(--ink);color:#0c1117;font-size:13px;border-radius:5px;padding:4px 9px;pointer-events:none;transform:translate(-50%,-110%);white-space:nowrap}
+.opt{display:grid;grid-template-columns:1fr auto;width:100%;text-align:left;background:none;border:1px solid var(--line);border-radius:7px;padding:7px 12px;margin-bottom:6px;cursor:pointer;font-size:14px}.opt span:nth-child(n+3){color:var(--mut);font-size:13px}.opt[aria-pressed=true]{border-color:var(--acc);background:#18263a}.opt em{font-style:normal;color:var(--acc)}
+.appr{display:flex;align-items:center;gap:12px;min-height:40px;margin-top:4px}.appr [role=status]{font-size:14px;color:var(--learn);line-height:1.35}
+.prop{border:1px solid var(--acc);border-radius:7px;padding:10px 14px;margin-bottom:6px}.prop b{display:block;font-size:17px;line-height:1.3;font-weight:600}.prop span{color:var(--mut);font-size:14px}
+.in{animation:in .5s both;animation-delay:calc(var(--d,0)*1ms)}@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.lit{animation:lit .5s both;animation-delay:calc(var(--d,0)*1ms)}@keyframes lit{from{opacity:.13}}.off{opacity:.13}
+.fade{animation:fa .45s both;animation-delay:calc(var(--d,0)*1ms)}@keyframes fa{from{opacity:0}}
+.pulse{stroke-dasharray:.16 2;animation:pu 1s ease-in-out both;animation-delay:calc(var(--d,0)*1ms)}@keyframes pu{from{stroke-dashoffset:.17}to{stroke-dashoffset:-1.01}}
+.sr{position:absolute;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.rec footer .btn{display:none}
+@media(max-width:940px){header,main,footer{padding:0 18px}main{grid-template-columns:minmax(0,1fr);align-items:start;gap:16px}.map{overflow-x:auto}.map svg{width:660px}.side{height:auto}header span{display:none}.steps button{font-size:0}}
+@media(prefers-reduced-motion:reduce){.in,.lit,.fade{animation:none}.pulse{display:none}}
+</style>
+</head>
+<body>
+<header><b>An operational ontology</b><span>Fictional company, invented data</span></header>
+<main><div class="map"></div><section class="side" aria-live="polite"></section></main>
+<footer><nav class="steps" aria-label="Chapters"></nav><button class="btn" id="play">Play</button><button class="btn go" id="next">Next</button></footer>
+<script>
+const $=(q,e=document)=>e.querySelector(q),n=x=>Math.round(x).toLocaleString('en-US'),eur=x=>'€'+n(x);
+const REC=new URLSearchParams(location.search).has('record');if(REC)document.body.classList.add('rec');
+const C={ink:'#eef2f6',mut:'#9aa8b8',line:'#3a485a',card:'#141b24',acc:'#8ab8ff',learn:'#f0cf72',bad:'#ff7d6e',bg:'#0c1117'};
+
+// ---- the planning model behind example 1: weekly units ----
+const BASE=[1000,1020,990,1010,1000,1030,1010,1000],CAP=1000,OPEN=700,MARGIN=1.5,RUN=700,RUNCOST=600,PROMO=[3,4];
+let uplift=60,choice=null,delay=1;
+function plan(opt){let s=OPEN,lost=0,moved=0;const weeks=[];BASE.forEach((b,i)=>{const full=PROMO.includes(i)?b*uplift/100:0,extra=opt==='half'?full/2:full;moved+=full-extra;const avail=s+CAP+(opt==='run'&&i===3?RUN:0),need=b+extra,miss=Math.max(0,need-avail);s=Math.max(0,avail-need);lost+=miss;weeks.push({stock:s,miss})});return{weeks,lost,cost:(lost+moved)*MARGIN+(opt==='run'?RUNCOST:0)}}
+const NAMES={run:'Add a production run',half:'Run it in half the stores',none:'Keep the plan'};
+const best=()=>['none','run','half'].reduce((a,b)=>plan(b).cost<plan(a).cost-.5?b:a);
+
+// ---- the map ----
+const tx=(x,y,s,z=14,c=C.ink,w=400,a='middle')=>`<text x="${x}" y="${y}" font-size="${z}" fill="${c}" font-weight="${w}" text-anchor="${a}">${s}</text>`;
+const BOX={};
+['Sales','Planning','Purchasing'].forEach((t,i)=>BOX['p'+i]=[i*256,20,238,50,t,['asks','approves the plan','approves orders'][i]]);
+['Demand agent','Stock agent','Purchasing agent'].forEach((t,i)=>BOX['a'+i]=[i*256,116,238,50,t,['what will we sell','will it be enough','what should we buy'][i]]);
+[['ERP','SKU 1042'],['Sales history','OATBAR 6PK'],['Factory plan','Bars line, 6s'],['Email','oat bars, six pack'],['Spreadsheets','Oat Bar x6']].forEach((t,i)=>BOX['s'+i]=[i*153,490,138,50,...t]);
+Object.assign(BOX,{act:[500,228,234,50,'Actions','what can be changed'],rule:[500,284,234,50,'Rules','what must be respected'],mem:[500,340,234,50,'Memory','what happened last time']});
+const OBJ={Promotion:[80,274],Customer:[240,250],Forecast:[404,274],Product:[240,314],Order:[80,366],Stock:[404,366],Supplier:[240,376]};
+const REL=[['Customer','Promotion'],['Customer','Order'],['Promotion','Product'],['Order','Product'],['Product','Forecast'],['Product','Stock'],['Supplier','Stock'],['Supplier','Product']];
+const WIRE={};[0,1,2,3,4].forEach(i=>WIRE['cs'+i]=`M${69+i*153} 488V434`);[0,1,2].forEach(i=>{WIRE['ca'+i]=`M${119+i*256} 214V170`;WIRE['cp'+i]=`M${119+i*256} 114V74`});
+WIRE.dec='M750 45H786V356H738';WIRE.res='M750 515H786V374H738';
+const pathOf=(a,b)=>`M${OBJ[a]}L${OBJ[b]}`;
+const pulse=(d,delay,c=C.acc)=>`<path class="pulse" pathLength="1" style="--d:${delay}" d="${d}" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round"/>`;
+function map(sc){
+  const on=sc.on||[],lit=sc.lit||{},hot=sc.hot||{};
+  const g=(id,s)=>on.includes(id)?`<g>${s}</g>`:id in lit?`<g class="lit" style="--d:${lit[id]}">${s}</g>`:`<g class="off">${s}</g>`;
+  const h=(id,f)=>id in hot?`<g class="fade" style="--d:${hot[id]}">${f(id==='mem'?C.learn:C.acc)}</g>`:'';
+  const box=(id)=>{const[x,y,w,hh,t,u]=BOX[id],d=(fill,st,a,b)=>`<rect x="${x+.5}" y="${y+.5}" width="${w-1}" height="${hh-1}" rx="6" fill="${fill}" stroke="${st}"/>`+tx(x+w/2,y+21,t,15,a,600)+tx(x+w/2,y+39,u,13,b);return g(id,d(C.card,C.line,C.ink,C.mut))+h(id,c=>d(c,c,C.bg,C.bg))};
+  const wire=(id,c=C.line,dash='')=>g(id,`<path d="${WIRE[id]}" fill="none" stroke="${c}" stroke-width="1.5" ${dash} marker-end="url(#${c===C.learn?'l':'m'})"/>`);
+  const lab=(id,x,y,t)=>g(id,tx(x,y,t,13,C.mut,400,'start'));
+  const mk=(i,c)=>`<marker id="${i}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="${c}"/></marker>`;
+  return `<svg viewBox="0 0 820 545" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Systems at the bottom, the ontology on top of them, then agents, then people. Decisions and real results flow back into memory"><defs>${mk('m',C.line)}${mk('l',C.learn)}</defs>`
+   +lab('p0',0,12,'People')+lab('a0',0,108,'Agents')+lab('s0',0,482,'Systems')
+   +g('core',`<rect x=".5" y="214.5" width="749" height="217" rx="9" fill="#101720" stroke="${C.acc}"/>`+tx(16,237,'Ontology',15,C.acc,600,'start')+`<path d="M16 400H734" stroke="${C.line}"/>`+tx(375,420,'Access by role, approvals and a full log on everything above',13,C.mut))
+   +Object.keys(WIRE).filter(k=>k!=='dec'&&k!=='res').map(k=>wire(k)).join('')
+   +['dec','res'].map(k=>wire(k,C.learn,'stroke-dasharray="4 4"')).join('')
+   +g('dec',`<text transform="translate(806 200) rotate(-90)" font-size="13" fill="${C.learn}" text-anchor="middle">What was decided, and why</text>`)+g('res',`<text transform="translate(806 446) rotate(-90)" font-size="13" fill="${C.learn}" text-anchor="middle">What really happened</text>`)
+   +REL.map(([a,b])=>g(on.includes('objs')?'objs':'rel',`<path d="${pathOf(a,b)}" stroke="${C.line}" stroke-width="1.5"/>`)).join('')
+   +(sc.trail||[]).map(([a,b,d])=>`<g class="fade" style="--d:${d}"><path d="${pathOf(a,b)}" stroke="${C.acc}" stroke-width="2.5"/></g>`).join('')
+   +Object.entries(OBJ).map(([k,[x,y]],i)=>{const d=(f,s,t)=>`<rect x="${x-50}" y="${y-15}" width="100" height="30" rx="15" fill="${f}" stroke="${s}"/>`+tx(x,y+5,k,14,t,600);const id='o'+i;return(on.includes('objs')?`<g>${d(C.card,'#56677d',C.ink)}</g>`:g(id,d(C.card,'#56677d',C.ink)))+h(k,c=>d(c,c,C.bg))}).join('')
+   +Object.keys(BOX).map(box).join('')
+   +`<g id="pulses">${(sc.pulse||[]).map(([k,d,c])=>pulse(Array.isArray(k)?pathOf(...k):WIRE[k]||k,d,c)).join('')}</g></svg>`;
+}
+// ---- charts ----
+function chart(opt,d0){
+  const p=plan(opt),W=372,H=150,B=126,T=22,y=v=>B-(v/1100)*(B-T),bw=W/8;
+  const g=`<path d="M0 ${B}H${W}" stroke="${C.line}"/>`+p.weeks.map((w,i)=>{const c=bw*i+bw/2,b=w.miss>0,v=b?w.miss:w.stock,h=Math.max(v>0?2:0,B-y(v)),r=Math.min(3,h);return `<g ${d0?`class="fade" style="--d:${d0+i*90}"`:''}><path fill="${b?C.bad:C.acc}" d="M${c-13} ${B}v${-(h-r)}q0 ${-r} ${r} ${-r}h${26-2*r}q${r} 0 ${r} ${r}v${h-r}z"/>${v>=.5?tx(c,B-h-6,(b?'−':'')+n(v),12.5,C.ink,600):''}</g>`+tx(c,144,'W'+(i+1),12.5,C.mut)+`<rect class="hit" data-t="Week ${i+1}: ${b?n(w.miss)+' units short':n(w.stock)+' units left'}" x="${bw*i}" y="0" width="${bw}" height="${B}" fill="transparent"/>`}).join('');
+  return `<div class="chart"><div class="key"><span><i style="background:${C.acc}"></i>Units left at week end</span><span><i style="background:${C.bad}"></i>Units short</span></div><svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${g}</svg><div class="sr"><table><caption>Stock by week</caption>${p.weeks.map((w,i)=>`<tr><th>Week ${i+1}</th><td>${w.miss>0?n(w.miss)+' short':n(w.stock)+' left'}</td></tr>`).join('')}</table></div></div>`}
+function learned(ids){const p=$('#pulses');p.innerHTML=ids.map((k,i)=>pulse(WIRE[k],i*900,C.learn)).join('')}
+
+// ---- chapters ----
+const SYS=['s0','s1','s2','s3','s4'],CS=SYS.map((_,i)=>'cs'+i),AG=['a0','a1','a2'],PE=['p0','p1','p2'],CA=['ca0','ca1','ca2'],CP=['cp0','cp1','cp2'],CORE=['core','objs','act','rule','mem'],ALL=[...SYS,...CS,...CORE,...AG,...CA,...PE,...CP];
+const seq=(ids,d,s)=>Object.fromEntries(ids.map((k,i)=>[k,d+i*s]));
+const S=[
+{tab:'Systems',map:{lit:seq(SYS,300,350)},html:()=>`<h1 class="in">The data stays where it is</h1><p class="in" style="--d:300">A company already runs on an ERP, a sales history, a factory plan, email and spreadsheets. Nothing is replaced.</p><p class="in" style="--d:2200">The problem is that they do not agree. <b>The same product has five names</b>, and only people know it is one.</p>`},
+{tab:'Ontology',map:{on:SYS,lit:{...seq(CS,300,120),core:900,...seq(['o3','o0','o1','o2','o4','o5','o6'],1500,180),rel:2900,act:3400,rule:3900,mem:4400,...seq(CA,5000,0),...seq(AG,5000,120),...seq(CP,5500,0),...seq(PE,5500,120)},pulse:CS.map((k,i)=>[k,900+i*120])},html:()=>`<h1 class="in">The ontology connects on top</h1><p class="in" style="--d:300">It reads the systems and describes the business once, in the words the team uses.</p><dl>${[['Objects','Products, orders, stock, and how they are linked'],['Actions','What someone is allowed to change'],['Rules','Limits every proposal has to respect'],['Memory','Past decisions and how they turned out']].map((x,i)=>`<div class="in" style="--d:${[1500,3400,3900,4400][i]}"><dt ${i===3?'class="learn"':''}>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('')}</dl><p class="in" style="--d:5200;margin-top:12px">Agents and people work from here, not from the raw data.</p>`},
+{tab:'Efficiency',map:{on:ALL,hot:{a1:500,Promotion:1500,Product:2100,Forecast:2700,Stock:3300},trail:[['Promotion','Product',1900],['Product','Forecast',2500],['Product','Stock',3100]],pulse:[['ca1',900],[['Promotion','Product'],1600],[['Product','Forecast'],2200],[['Product','Stock'],2800]]},html:()=>`<h1 class="in">Agents read only what they need</h1><p class="in" style="--d:500">“Can we cover this promotion?”</p><p class="in" style="--d:3500">The stock agent follows the links and reads <b>4 objects out of 7</b>. It never searches the five systems.</p><dl>${[['Less to read','Short, clean context makes agents faster and cheaper to run'],['Built once','Each source is connected once and every agent reuses it'],['Traceable','Every figure points to the system it came from']].map((x,i)=>`<div class="in" style="--d:${4400+i*500}"><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('')}</dl>`},
+{tab:'Feedback',map:{on:ALL,lit:{dec:2600,res:4200},hot:{a1:500,p1:1700,mem:3700},pulse:[['ca1',200],['cp1',1000],['dec',2800,C.learn],['res',4400,C.learn],['M631 340V170',6000,C.learn]]},html:()=>`<h1 class="in">Every decision improves the next one</h1><dl>${[['Propose','An agent suggests an action and explains why'],['Decide','A person approves, changes or rejects it'],['Compare','Later, the proposal is checked against what really happened'],['Remember','What worked is kept, for every agent to use']].map((x,i)=>`<div class="in" style="--d:${[500,1700,4200,5800][i]}"><dt ${i>1?'class="learn"':''}>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('')}</dl><p class="in" style="--d:6600;margin-top:12px">The model of the business gets better by being used.</p>`},
+{tab:'Example 1',map:()=>({on:[...ALL,'dec','res'],hot:{s3:300,Promotion:1000,Product:1600,Forecast:2200,Stock:2800,rule:3400,a1:4000,p1:4900,...(REC?{mem:8300}:{})},trail:[['Promotion','Product',1400],['Product','Forecast',2000],['Product','Stock',2600]],pulse:[['cs3',400],['ca1',3500],['cp1',4300],...(REC?[['dec',7400,C.learn]]:[])]}),html:()=>`<h1 class="in">Can we cover this promotion?</h1><p class="in" style="--d:300">A retailer emails asking for a promotion in weeks 4 and 5. The stock agent compares three plans.</p><div class="in" style="--d:4000"><label class="sl"><span>Expected extra sales</span><output></output><input type="range" min="0" max="100" step="5" value="${uplift}"></label><div id="ch"></div><div id="op"></div><div class="appr"><button class="btn go" id="ok">Approve</button><span role="status"></span></div></div>`,init(){
+  choice=choice||best();const draw=d=>{$('.sl output').textContent='+'+uplift+'%';$('#ch').innerHTML=chart(choice,d);const b=best();$('#op').innerHTML=['run','half','none'].map(k=>{const p=plan(k);return `<button class="opt" data-k="${k}" aria-pressed="${k===choice}"><span>${NAMES[k]}</span><span>${eur(p.cost)}</span><span>${p.lost>=.5?n(p.lost)+' units short':'No shortage'}</span><span>${k===b?'<em>Recommended</em>':''}</span></button>`}).join('');if(!d)$('[role=status]').textContent='';document.querySelectorAll('.opt').forEach(o=>o.onclick=()=>{const k=choice=o.dataset.k;draw();$(`.opt[data-k=${k}]`).focus()});tips()};
+  $('.sl input').oninput=e=>{uplift=+e.target.value;choice=best();draw()};const ok=()=>{$('[role=status]').innerHTML=`<span class="in" style="display:block;--d:${REC?7000:0}">Approved. The decision and its reason are saved to memory.</span>`};
+  $('#ok').onclick=()=>{ok();learned(['dec'])};draw(4300);if(REC)ok()}},
+{tab:'Example 2',map:{on:[...ALL,'dec','res'],hot:{s3:300,Supplier:1000,mem:2000,Stock:3000,a2:4200,p2:5100},trail:[['Supplier','Stock',2800]],pulse:[['cs3',400],[['Supplier','Stock'],2400],['ca2',3600],['cp2',4500],['res',7200,C.learn]]},html:()=>`<h1 class="in">The supplier says one thing, memory says another</h1><p class="in" style="--d:300">An oats supplier announces a delay by email. On paper there is enough stock.</p><div class="in" style="--d:1800"><label class="sl"><span>Delay announced</span><output></output><input type="range" min="0" max="2" step="1" value="${delay}"></label></div><div id="tl"></div>`,init(){
+  const draw=a=>{const D=a?x=>x:()=>0,said=6+delay,real=said+3,gap=real-8,X=v=>96+v*22.5,f=(d,s)=>`<g class="fade" style="--d:${D(d)}">${s}</g>`,dot=(y,v,c)=>`<circle cx="${X(v)}" cy="${y}" r="7" fill="${c}"/>`+tx(X(v)+13,y+5,'day '+v,13,C.ink,600,'start');
+   $('.sl output').textContent=delay+(delay===1?' day':' days');
+   $('#tl').innerHTML=`<svg viewBox="0 0 372 116" style="display:block;width:100%" role="img" aria-label="Stock lasts until day 8. Supplier says day ${said}. Expected day ${real}">`+`<path d="M${X(8)} 4V112" stroke="${C.line}" stroke-dasharray="3 3"/>`
+    +f(1800,tx(0,23,'Stock lasts',13,C.mut,400,'start')+`<rect x="${X(0)}" y="8" width="${8*22.5}" height="20" rx="3" fill="${C.acc}"/>`+tx(X(0)+10,23,'until day 8',13,C.bg,600,'start'))
+    +f(2100,tx(0,63,'Supplier says',13,C.mut,400,'start')+dot(58,said,C.ink))
+    +f(3000,tx(0,101,'Expected',13,C.learn,400,'start')+`<rect x="${X(8)}" y="86" width="${gap*22.5}" height="20" rx="3" fill="${C.bad}"/>`+dot(96,real,C.learn))+`</svg>
+   <p class="in" style="--d:${D(2400)};margin:8px 0 12px"><span class="learn">Memory:</span> the last three times, this supplier arrived <b>3 days later than announced</b>.</p>
+   <div class="prop in" style="--d:${D(4400)}"><b>Order ${n(gap*300)} kg from the second supplier</b><span>Covers ${gap} ${gap===1?'day':'days'} without oats, at 300 kg a day</span></div>
+   <p class="in" style="--d:${D(7000)};margin:10px 0 0">When the delivery arrives, the real date goes back to memory.</p>`};
+  $('.sl input').oninput=e=>{delay=+e.target.value;draw(0)};draw(1)}}
+];
+let cur=0,timer=null;
+function tips(){document.querySelectorAll('.chart').forEach(c=>{let t;c.querySelectorAll('.hit').forEach(h=>{h.onmousemove=e=>{if(!t){t=document.createElement('div');t.className='tip';c.append(t)}const b=c.getBoundingClientRect();t.textContent=h.dataset.t;t.style.left=Math.min(b.width-75,Math.max(75,e.clientX-b.left))+'px';t.style.top=e.clientY-b.top+'px'};h.onmouseleave=()=>{t&&t.remove();t=null}})})}
+function go(i){cur=i;const s=S[i];$('.map').innerHTML=map(typeof s.map==='function'?s.map():s.map);$('.side').innerHTML=s.html();s.init&&s.init();document.querySelectorAll('.steps button').forEach((b,j)=>j===i?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current'));$('#next').textContent=i===5?'Start again':'Next'}
+function stop(){clearInterval(timer);timer=null;$('#play').textContent='Play'}
+$('.steps').innerHTML=S.map(s=>`<button aria-label="${s.tab}">${s.tab}</button>`).join('');
+document.querySelectorAll('.steps button').forEach((b,i)=>b.onclick=()=>{stop();go(i)});
+$('#next').onclick=()=>{stop();go((cur+1)%6)};
+$('#play').onclick=()=>{if(timer)return stop();if(cur===5)go(0);$('#play').textContent='Pause';timer=setInterval(()=>{go(cur+1);if(cur===5)stop()},9000)};
+$('.side').addEventListener('pointerdown',stop);
+addEventListener('keydown',e=>{if(e.target.matches('input'))return;if(e.key==='ArrowRight'&&cur<5){stop();go(cur+1)}if(e.key==='ArrowLeft'&&cur){stop();go(cur-1)}});
+go(0);
+</script>
+</body>
+</html>
