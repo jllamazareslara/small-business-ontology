@@ -1,6 +1,6 @@
-# An operational ontology for small companies
+# Small business automation
 
-A small company does not need another tool. It needs its existing systems to agree, and a safe way for AI agents to work on top of them. This is how I approach it.
+A project to automate the everyday decisions of small businesses with AI agents, without replacing the tools they already use. An operational ontology connects those tools, agents prepare the work and people approve it.
 
 ![Demo: two everyday decisions travelling through the ontology](docs/demo.gif)
 
@@ -53,7 +53,7 @@ Objects and links describe the business. Actions and rules let it operate. Memor
 
 The first shows the links at work. The second shows the feedback.
 
-## Where I would start
+## Where to start in a business
 
 With one decision that is made every week and costs time. Model only what it needs, measure how it is made today, and add one agent that only proposes. The next decision reuses the same ontology.
 
